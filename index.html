@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0f3b2a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#eef6f1" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Skat">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Skat-Zähler für 3 oder 4 Spieler: Spielwerte, Gewinnstufen und Rangliste nach der Internationalen Skatordnung. Offline nutzbar.">
+  <title>Skat-Zähler</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Symbole (Linien-Icons) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-club" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><circle cx="8" cy="13.6" r="3.6"/><circle cx="16" cy="13.6" r="3.6"/><path d="M11 14.5h2l1.5 6h-5z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4v16"/></symbol>
+  </svg>
+
+  <div class="table-bg" aria-hidden="true"></div>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+
+  <main id="main">
+
+    <!-- ===== Startseite: Spieler und Regeln ===== -->
+    <section id="setup" class="screen" aria-labelledby="setup-title" hidden>
+      <header class="hero">
+        <svg class="hero-icon i" aria-hidden="true"><use href="#i-club"/></svg>
+        <h1 id="setup-title" tabindex="-1">Skat-Zähler</h1>
+        <p class="muted">Punkte für 3 oder 4 Spieler nach der Internationalen Skatordnung</p>
+      </header>
+
+      <section id="resume" class="card resume" aria-labelledby="resume-title" hidden>
+        <div class="resume-text">
+          <p class="eyebrow" id="resume-eyebrow">Spiel läuft noch</p>
+          <h2 id="resume-title" class="resume-title"></h2>
+          <p id="resume-players" class="muted small"></p>
+        </div>
+        <div class="resume-actions">
+          <button type="button" id="btn-resume" class="primary">Zurück zum laufenden Spiel</button>
+          <button type="button" id="btn-discard" class="ghost">Verwerfen</button>
+        </div>
+      </section>
+
+      <form id="setup-form" class="setup-grid" novalidate>
+        <div class="card">
+          <div class="card-head">
+            <h2>Spieler</h2>
+            <span id="player-count" class="pill"></span>
+          </div>
+          <fieldset class="field">
+            <legend>Anzahl der Spieler</legend>
+            <div id="count-options" class="segments"></div>
+            <p id="count-hint" class="hint small muted"></p>
+          </fieldset>
+          <ol id="player-list" class="player-edit"></ol>
+          <p class="hint muted small">Leere Namen werden zu „Spieler 1“, „Spieler 2“ usw. Die Reihenfolge ist die Sitzreihenfolge.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Spielregeln</h2></div>
+          <fieldset class="field">
+            <legend>Ziel</legend>
+            <div id="ziel-options" class="segments"></div>
+            <p id="ziel-hint" class="hint small muted"></p>
+          </fieldset>
+          <fieldset class="field">
+            <legend>Wertung</legend>
+            <div id="wertung-options" class="segments"></div>
+            <p id="wertung-hint" class="hint small muted"></p>
+          </fieldset>
+          <p class="small muted">Grundlage: <a href="docs/regeln.md">Regeln und offene Punkte</a>.</p>
+        </div>
+      </form>
+
+      <button type="submit" form="setup-form" id="btn-start" class="primary big start">
+        Spiel starten <svg class="i" aria-hidden="true"><use href="#i-next"/></svg>
+      </button>
+    </section>
+
+    <!-- ===== Spielansicht: Stand, Eingabe, Rechenschritte ===== -->
+    <section id="game" class="screen screen-game" aria-labelledby="game-title" hidden>
+      <div class="game-head">
+        <header class="game-top">
+          <div class="round-info">
+            <p id="round-eyebrow" class="eyebrow"></p>
+            <h1 id="game-title" class="round-title" tabindex="-1">Spielstand</h1>
+          </div>
+          <div class="top-actions">
+            <button type="button" class="ghost chip" id="btn-undo">
+              <svg class="i" aria-hidden="true"><use href="#i-undo"/></svg> Letzte Aktion
+            </button>
+            <button type="button" class="ghost chip" id="btn-new">Neues Spiel</button>
+          </div>
+        </header>
+        <section id="standings" class="standings" aria-label="Zwischenstand"></section>
+      </div>
+
+      <div class="game-layout">
+        <div class="input-col">
+          <section id="eingabe" class="card entry" aria-labelledby="eingabe-title"></section>
+        </div>
+
+        <details class="card history-col" id="history-panel">
+          <summary class="card-head">
+            <h2>Rechenschritte</h2>
+            <span id="history-count" class="pill"></span>
+          </summary>
+          <ol id="history" class="history-scroll" aria-label="Rechenschritte, neueste zuerst"></ol>
+        </details>
+      </div>
+    </section>
+
+    <!-- ===== Endstand ===== -->
+    <section id="ende" class="screen" aria-labelledby="ende-title" hidden>
+      <header class="hero">
+        <svg class="hero-icon i" aria-hidden="true"><use href="#i-table"/></svg>
+        <h1 id="ende-title" tabindex="-1">Endstand</h1>
+        <p id="end-info" class="muted"></p>
+      </header>
+
+      <section class="card" aria-labelledby="ranking-title">
+        <div class="card-head">
+          <h2 id="ranking-title">Rangliste</h2>
+          <span id="ranking-mode" class="pill"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="ranking">
+            <thead>
+              <tr>
+                <th scope="col">Platz</th>
+                <th scope="col">Name</th>
+                <th scope="col" class="num">Spielpunkte</th>
+                <th scope="col" class="num">Turnierwertung</th>
+                <th scope="col" class="num">Gewonnen</th>
+                <th scope="col" class="num">Verloren</th>
+              </tr>
+            </thead>
+            <tbody id="ranking-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="end-actions">
+        <button type="button" id="btn-rueckspiel" class="primary big">Rückspiel</button>
+        <button type="button" id="btn-neu" class="ghost">Neues Spiel</button>
+        <button type="button" id="btn-zurueck" class="ghost">Zurück zum Spiel</button>
+      </div>
+    </section>
+
+  </main>
+
+  <dialog id="dialog" class="sheet" aria-labelledby="dialog-title">
+    <form method="dialog" class="sheet-body">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-text" class="muted"></p>
+      <div class="sheet-actions">
+        <button type="submit" value="cancel" class="ghost">Abbrechen</button>
+        <button type="submit" value="ok" id="dialog-ok" class="primary">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
