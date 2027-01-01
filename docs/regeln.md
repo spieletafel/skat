@@ -105,7 +105,7 @@ Wertung = Spielpunkte
         + 30 × (verlorene Spiele, bei denen der Spieler zur Gegenpartei gehörte)   Vierertisch
 ```
 
-Die ISkO sagt in 6.3.1: „Jeder der Gegenpartei erhält bei einem verlorenen Spiel des Alleinspielers eine Gutschrift.“ Am Vierertisch erhält also der aussetzende Spieler nichts. Die App fragt deshalb bei jedem Spiel am Vierertisch im Turniermodus, wer ausgesetzt hat. Die Angabe ist Pflicht. Ältere Einträge ohne Angabe bekommen keine Gutschrift.
+Die ISkO sagt in 6.3.1: „Jeder der Gegenpartei erhält bei einem verlorenen Spiel des Alleinspielers eine Gutschrift von je 30 Punkten am Vierertisch und je 40 Punkten am Dreiertisch.“ Am Vierertisch erhält der aussetzende Spieler also nichts. Die App fragt deshalb bei jedem Spiel am Vierertisch im Turniermodus, wer ausgesetzt hat. Die Angabe ist Pflicht. Ältere Einträge ohne Angabe bekommen keine Gutschrift.
 
 **Hausregel (Option vor Spielbeginn):** Am Vierertisch im Turniermodus kann der Tisch festlegen, dass der Ausgesetzte wie die Gegenspieler 30 Punkte erhält. Dann entfällt die Angabe des Ausgesetzten. Die Voreinstellung ist „Keine Punkte (ISkO)“. Die Option wird mit dem Spiel gespeichert.
 

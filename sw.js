@@ -1,7 +1,7 @@
 // Service Worker: die App funktioniert nach dem ersten Laden auch offline.
 // Netz zuerst, der Cache dient als Rückfall. Bei jeder Änderung an den App-Dateien CACHE hochzählen,
 // damit alte Dateien aus dem Cache verschwinden.
-const CACHE = 'skat-zaehler-v1';
+const CACHE = 'skat-zaehler-v2';
 const ASSETS = [
   './',
   './index.html',
