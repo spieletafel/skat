@@ -76,16 +76,19 @@ Ouvert ist bei Null unabhängig von „Hand“ (Null ouvert gibt es auch mit Ska
 
 ## Überreizen (ISkO 3.6)
 
-Liegt der Spielwert unter dem Reizwert, ist das Spiel überreizt. Der Grundwert wird dann so oft genommen, bis er mindestens den Reizwert erreicht. Das Spiel gilt als verloren und wird doppelt abgeschrieben:
+Liegt der Spielwert unter dem Reizwert, ist das Spiel überreizt. Der Grundwert wird dann so oft genommen, bis er mindestens den Reizwert erreicht (ISkO 3.6.1). Bei Handspielen gilt das Spiel als verloren und wird doppelt abgeschrieben (ISkO 3.6.3). Bei Skat-Spielen hängt es von der Option „Überreizen“ vor Spielbeginn ab:
 
 ```
 k = aufgerundet(Reizwert / Grundwert)
 Spielwert = Grundwert × k    (Verlust: 2 × Spielwert)
 ```
 
-Beispiel: Karo mit 1, Spiel einfach ergibt 18. Der Reizwert ist 60. Dann ist `k = ⌈60 / 9⌉ = 7`, der Spielwert 63 und der Verlust −126.
+Beispiel: Karo mit 1, Spiel einfach ergibt 18. Der Reizwert ist 60. Dann ist `k = ⌈60 / 9⌉ = 7` und der Spielwert 63. Gewonnen zählt das Spiel mit +63. Verloren wird es mit −126 abgeschrieben.
 
-Die App wertet ein Spiel als überreizt, sobald der Spielwert unter dem eingetragenen Reizwert liegt. Das gilt auch, wenn das Spiel gewonnen wurde (vgl. ISkO 3.6.3). Die Vorschau zeigt das an.
+Die App wertet ein Spiel als überreizt, sobald der Spielwert unter dem eingetragenen Reizwert liegt. Die Vorschau zeigt das an. Die Option „Überreizen“ gilt vor Spielbeginn:
+
+- **ISkO (Standard):** Handspiele sind überreizt immer verloren. Skat-Spiele zählen mit dem vervielfachten Grundwert, also gewonnen oder verloren wie ein normales Spiel.
+- **Immer verloren (Hausregel):** Jedes überreizte Spiel zählt als verloren, auch Skat-Spiele. Das war die frühere Regel der App.
 
 ## Wertung
 
@@ -104,6 +107,8 @@ Wertung = Spielpunkte
 
 Die ISkO sagt in 6.3.1: „Jeder der Gegenpartei erhält bei einem verlorenen Spiel des Alleinspielers eine Gutschrift.“ Am Vierertisch erhält also der aussetzende Spieler nichts. Die App fragt deshalb bei jedem Spiel am Vierertisch im Turniermodus, wer ausgesetzt hat. Die Angabe ist Pflicht. Ältere Einträge ohne Angabe bekommen keine Gutschrift.
 
+**Hausregel (Option vor Spielbeginn):** Am Vierertisch im Turniermodus kann der Tisch festlegen, dass der Ausgesetzte wie die Gegenspieler 30 Punkte erhält. Dann entfällt die Angabe des Ausgesetzten. Die Voreinstellung ist „Keine Punkte (ISkO)“. Die Option wird mit dem Spiel gespeichert.
+
 Beispiel aus der ISkO (Vierertisch): Spieler A hat 437 Spielpunkte, 12 Spiele gewonnen und 3 verloren. B, C und D haben zusammen 6 Spiele verloren, und A war bei allen sechs Gegenpartei. Also `437 + 9 × 50 + 6 × 30 = 1067`. Dieses Beispiel ist im Test `test/game.test.js` hinterlegt. Im Test ist A nie ausgesetzt.
 
 ### Rangliste
@@ -116,17 +121,16 @@ Jedes Spiel hat einen Eintrag mit Rechenweg, Veränderung und Zwischenstand. Der
 
 ## Offene Punkte
 
-Die folgenden Punkte sind nicht sicher geklärt oder liegen außerhalb des Umfangs. Sie sind bewusst nicht stillschweigend geraten.
+Die folgenden Punkte sind nicht sicher geklärt oder liegen außerhalb des Umfangs. Sie sind bewusst nicht stillschweigend geraten. Erledigte Punkte stehen unten und sind mit der Fundstelle belegt.
 
 1. **Fassung der ISkO.** Die App folgt der Fassung November 2018. Ob es spätere Änderungen gibt, ist nicht geprüft.
-2. **Überreizen bei gewonnenem Spiel.** ISkO 3.6.3 erklärt ein überreiztes Handspiel für verloren, auch wenn der Alleinspieler mehr als 60 Augen hat. Die App wendet das auf alle Spielarten mit Reizwert an. Die doppelte Abschreibung des vervielfachten Grundwerts ist eine Auslegung nach 2.5.11.
-3. **Null-Überreizung.** ISkO 3.6.2 regelt das Ansagen eines nicht mehr durchführbaren Nullspiels. Die App erfasst bei Null keinen Reizwert.
-4. **Gewinnstufe Schwarz bei Handspielen.** Die Tabelle 2.5.1 ordnet „Schwarz“ bei Handspielen der Stufe 4 zu, zusammen mit „Schneider angesagt“. Die App übernimmt das so, wie es in der Tabelle steht.
-5. **Ansagefehler.** Ein Spiel mit falscher Kartenzahl oder eine Ansage nach der Skataufnahme (ISkO 3.5.3, 3.5.4) wird nicht eigens erfasst. Es wird als normales Spiel eingetragen.
-6. **Vierertisch.** Der aussetzende Kartengeber wird bei jedem Spiel im Turniermodus erfasst. Er bekommt keine Gutschrift, weil 6.3.1 nur der Gegenpartei eine Gutschrift gibt. Die Gutschrift von 30 Punkten folgt 6.3.1.
-7. **Hauskonvention Ziel und Wertung.** Die Ziele „10 Runden“ und „20 Runden“ sowie die Standardwertung „Spielpunkte“ sind Hausregeln, keine Vorgaben der ISkO.
-8. **Nicht enthalten:** Kontra und Re, Bock, Ramsch, Durchmarsch und Eingaben, die eine Gewinnstufe automatisch aus den Augen berechnen.
+2. **Überreizen bei Spielen mit Skataufnahme.** ISkO 3.6.3 erklärt ein überreiztes Handspiel für verloren, auch wenn der Alleinspieler mehr als 60 Augen hat. ISkO 3.6.1 sagt für Spiele mit Skataufnahme nur, dass der Grundwert vervielfacht wird, bis er den Reizwert erreicht. Der Text entscheidet nicht, ob ein solches Spiel dann verloren ist. Die App bietet beide Lesarten als Option vor Spielbeginn. Standard ist die ISkO-Lesart. Welche Lesart am Tisch gilt, entscheidet der Tisch.
+3. **Null-Überreizung.** ISkO 3.6.2 regelt das Ansagen eines nicht mehr durchführbaren Nullspiels. Der Verlust wird dann als Farb- oder Grandspiel berechnet, unter Berücksichtigung der letzten Reizhöhe und der Spitzen. Die App erfasst bei Null keinen Reizwert. Der Verlust lässt sich als verlorenes Farb- oder Grandspiel von Hand eintragen. Der Spielwert wird dann nicht aus der Reizhöhe berechnet.
+4. **Ansagefehler.** Ein Spiel mit falscher Kartenzahl oder eine Ansage nach der Skataufnahme (ISkO 3.5.3, 3.5.4) wird nicht eigens erfasst. Es wird als normales Spiel eingetragen.
+5. **Hauskonvention Ziel und Wertung.** Die Ziele „10 Runden“ und „20 Runden“, die Standardwertung „Spielpunkte“ und die Hausregel zum Ausgesetzten sind Hausregeln, keine Vorgaben der ISkO.
+6. **Nicht enthalten:** Kontra und Re, Bock, Ramsch, Durchmarsch und Eingaben, die eine Gewinnstufe automatisch aus den Augen berechnen.
 
-## Marke und Hinweis
+### Erledigt
 
-„Skat“ ist ein Kartenspiel. Die App ist ein **inoffizielles** Hilfsmittel zum Zählen der Punkte. Sie ist nicht vom Verband oder einem Hersteller entwickelt, geprüft oder unterstützt.
+- **Gewinnstufe Schwarz bei Handspielen.** Die Tabelle 2.5.1 (Klasse II, Handspiele) führt Stufe 4 als „Schneider angesagt oder Schwarz“. Die App folgt der Tabelle.
+- **Vierertisch.** Der aussetzende Kartengeber wird bei jedem Spiel im Turniermodus erfasst. Er erhält keine Gutschrift, weil ISkO 6.3.1 nur der Gegenpartei eine Gutschrift gibt (PR #3).

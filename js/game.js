@@ -15,6 +15,10 @@ export const SPIELERZAHLEN = [3, 4];
 // Ziel in Runden. null bedeutet ohne Ziel. Eine Runde hat so viele Spiele, wie Spieler am Tisch sind.
 export const ZIELE = [null, 10, 20];
 export const WERTUNGEN = ['spielpunkte', 'turnier'];
+// Überreizen mit Skataufnahme (ISkO 3.6.1). „isko“: der Grundwert wird vervielfacht, das Spiel kann gewonnen sein.
+// „verloren“: jedes überreizte Spiel zählt als verloren (bisherige Hausregel). Handspiele sind immer verloren (3.6.3).
+export const UEBERREIZEN = ['isko', 'verloren'];
+export const UEBERREIZEN_STANDARD = 'isko';
 
 // Gewinnstufen nach ISkO 2.5.1. Die Zahl ist die Anzahl der Fälle (ISkO 2.5.3).
 export const STUFEN_MIT_SKAT = [
@@ -33,9 +37,10 @@ export const STUFEN_HAND = [
 export const istNullSpiel = (e) => e.spiel === 'Null';
 
 // Am Vierertisch mit Turnierwertung muss bei jedem Spiel gesagt werden, wer ausgesetzt hat (ISkO 6.3.1).
-// Nur dann ist klar, wer zur Gegenpartei gehört und eine Gutschrift bekommt.
-export function aussetzerPflicht(spielerzahl, wertung) {
-  return spielerzahl === 4 && wertung === 'turnier';
+// Nur dann ist klar, wer zur Gegenpartei gehört. Mit der Option „Aussetzer erhält Punkte“ entfällt das,
+// weil dann alle Nicht-Alleinspieler eine Gutschrift bekommen.
+export function aussetzerPflicht(state) {
+  return state.spielerzahl === 4 && state.wertung === 'turnier' && !state.aussetzerPunkte;
 }
 
 // Prüft eine Spieleingabe und gibt den bereinigten Eintrag zurück.
@@ -124,7 +129,7 @@ export function gewinnstufeLabel(e) {
 
 // Berechnet Spielwert und Punkte eines Eintrags.
 // Gewonnen: Alleinspieler erhält den Spielwert. Verloren: der doppelte Spielwert wird abgeschrieben (ISkO 2.5.11).
-export function spielBerechnen(e) {
+export function spielBerechnen(e, ueberreizen = UEBERREIZEN_STANDARD) {
   if (istNullSpiel(e)) {
     const wert = e.offen
       ? e.hand ? NULL_WERT.ouvertHand : NULL_WERT.ouvert
@@ -152,13 +157,20 @@ export function spielBerechnen(e) {
   let rechenweg = `${grundwert} × (${e.spitzen} + ${stufe}) = ${spielwert}`;
 
   // Überreizt (ISkO 3.6.1, 3.6.3): Der Spielwert erreicht den Reizwert nicht. Dann wird der Grundwert
-  // so oft genommen, bis er mindestens den Reizwert erreicht. Das Spiel gilt als verloren.
+  // so oft genommen, bis er mindestens den Reizwert erreicht. Handspiele gelten als verloren. Bei Skat-Spielen
+  // hängt es von der Option ab: „isko“ rechnet den vervielfachten Wert wie einen normalen Gewinn oder Verlust,
+  // „verloren“ zählt das Spiel als verloren.
   if (e.reizwert !== null && spielwert < e.reizwert) {
     const k = Math.ceil(e.reizwert / grundwert);
+    const unter = `${grundwert} × (${e.spitzen} + ${stufe}) = ${grundwert * faelle} unter Reizwert ${e.reizwert}`;
     ueberreizt = true;
-    gewonnen = false;
-    rechenweg = `${grundwert} × (${e.spitzen} + ${stufe}) = ${grundwert * faelle} unter Reizwert ${e.reizwert}, überreizt: ${grundwert} × ${k}`;
     spielwert = grundwert * k;
+    if (e.hand || ueberreizen === 'verloren') {
+      gewonnen = false;
+      rechenweg = `${unter}, überreizt: ${grundwert} × ${k}`;
+    } else {
+      rechenweg = `${unter}, vervielfacht: ${grundwert} × ${k}`;
+    }
   }
 
   return {
@@ -176,19 +188,19 @@ export function spielBerechnen(e) {
 }
 
 // Prüft eine Eingabe samt Pflichtfeldern für die gewählte Wertung.
-function eintragGueltig(eingabe, spielerzahl, wertung) {
-  const e = eintragPruefen(eingabe, spielerzahl);
-  if (aussetzerPflicht(spielerzahl, wertung) && e.aussetzer === null) {
+function eintragGueltig(eingabe, state) {
+  const e = eintragPruefen(eingabe, state.spielerzahl);
+  if (aussetzerPflicht(state) && e.aussetzer === null) {
     throw new RangeError('Bitte den ausgesetzten Spieler wählen.');
   }
   return e;
 }
 
 // Vorschau für die Eingabe. Gibt bei unvollständiger Eingabe eine Fehlermeldung zurück.
-export function vorschau(eingabe, spielerzahl, wertung = 'spielpunkte') {
+export function vorschau(eingabe, state) {
   try {
-    const e = eintragGueltig(eingabe, spielerzahl, wertung);
-    return { ok: true, eintrag: e, berechnung: spielBerechnen(e) };
+    const e = eintragGueltig(eingabe, state);
+    return { ok: true, eintrag: e, berechnung: spielBerechnen(e, state.ueberreizen) };
   } catch (err) {
     return { ok: false, fehler: err.message };
   }
@@ -200,13 +212,18 @@ function namePruefen(name, nummer) {
   return t || `Spieler ${nummer + 1}`;
 }
 
-export function neuesSpiel({ namen = [], spielerzahl = 3, ziel = null, wertung = 'spielpunkte' } = {}) {
+export function neuesSpiel({
+  namen = [], spielerzahl = 3, ziel = null, wertung = 'spielpunkte', aussetzerPunkte = false, ueberreizen = UEBERREIZEN_STANDARD,
+} = {}) {
   if (!SPIELERZAHLEN.includes(spielerzahl)) throw new RangeError('Es sind nur 3 oder 4 Spieler möglich.');
   if (!ZIELE.includes(ziel)) throw new RangeError('Dieses Ziel gibt es nicht.');
   if (!WERTUNGEN.includes(wertung)) throw new RangeError('Diese Wertung gibt es nicht.');
+  if (!UEBERREIZEN.includes(ueberreizen)) throw new RangeError('Diese Überreizen-Regel gibt es nicht.');
   const liste = Array.from({ length: spielerzahl }, (_, i) => namePruefen(namen[i], i));
   if (new Set(liste).size !== liste.length) throw new RangeError('Jeder Name darf nur einmal vorkommen.');
-  return { version: 1, spielerzahl, namen: liste, ziel, wertung, spiele: [] };
+  return {
+    version: 1, spielerzahl, namen: liste, ziel, wertung, aussetzerPunkte: aussetzerPunkte === true, ueberreizen, spiele: [],
+  };
 }
 
 // Rundennummer (ab 1) des Spiels mit dem Index i (ab 0).
@@ -218,7 +235,8 @@ export function zielErreicht(state) {
 
 // Stand aller Spieler. Turnierwertung nach ISkO 6.3.1: Spielpunkte, dazu 50 je eigenem gewonnenen
 // minus verlorenem Spiel, dazu 40 (Dreiertisch) bzw. 30 (Vierertisch) je verlorenem Spiel des Alleinspielers
-// für jeden Gegenspieler. Der Aussetzer am Vierertisch gehört nicht zur Gegenpartei und bekommt nichts.
+// für jeden Gegenspieler. Der Aussetzer am Vierertisch gehört nicht zur Gegenpartei und bekommt nichts,
+// außer die Option „Aussetzer erhält Punkte“ ist gewählt (Hausregel, siehe docs/regeln.md).
 export function stand(state) {
   const n = state.namen.length;
   const spielpunkte = Array(n).fill(0);
@@ -226,16 +244,18 @@ export function stand(state) {
   const verloren = Array(n).fill(0);
   const gutschriften = Array(n).fill(0);
   for (const e of state.spiele) {
-    const b = spielBerechnen(e);
+    const b = spielBerechnen(e, state.ueberreizen);
     spielpunkte[e.alleinspieler] += b.punkte;
     if (b.gewonnen) {
       gewonnen[e.alleinspieler] += 1;
     } else {
       verloren[e.alleinspieler] += 1;
       // Am Vierertisch ohne bekannten Aussetzer (ältere Einträge) gibt es keine Gutschrift.
-      if (n === 4 && e.aussetzer === null) continue;
+      if (n === 4 && !state.aussetzerPunkte && e.aussetzer === null) continue;
       for (let j = 0; j < n; j += 1) {
-        if (j !== e.alleinspieler && j !== e.aussetzer) gutschriften[j] += 1;
+        if (j === e.alleinspieler) continue;
+        if (!state.aussetzerPunkte && j === e.aussetzer) continue;
+        gutschriften[j] += 1;
       }
     }
   }
@@ -270,7 +290,7 @@ export function eintragen(state, eingabe) {
   if (zielErreicht(state)) {
     throw new RangeError('Das Ziel ist erreicht. Bitte das Spiel beenden oder ein neues Spiel starten.');
   }
-  const e = eintragGueltig(eingabe, state.spielerzahl, state.wertung);
+  const e = eintragGueltig(eingabe, state);
   return { ...state, spiele: [...state.spiele, e] };
 }
 
@@ -282,7 +302,7 @@ function pruefeIndex(state, index) {
 
 export function aendern(state, index, eingabe) {
   pruefeIndex(state, index);
-  const e = eintragGueltig(eingabe, state.spielerzahl, state.wertung);
+  const e = eintragGueltig(eingabe, state);
   const spiele = state.spiele.slice();
   spiele[index] = e;
   return { ...state, spiele };
@@ -305,14 +325,14 @@ export function verlauf(state) {
     const e = state.spiele[i];
     const vorher = stand({ ...state, spiele: state.spiele.slice(0, i) });
     const nachher = stand({ ...state, spiele: state.spiele.slice(0, i + 1) });
-    const b = spielBerechnen(e);
+    const b = spielBerechnen(e, state.ueberreizen);
     schritte.push({
       index: i,
       nummer: i + 1,
       runde: rundeVon(state, i),
       titel: `${b.name} · ${state.namen[e.alleinspieler]}`,
       rechenweg: b.rechenweg,
-      ergebnis: b.ueberreizt ? 'überreizt' : e.gewonnen ? 'gewonnen' : 'verloren',
+      ergebnis: b.ueberreizt ? (b.gewonnen ? 'gewonnen, überreizt' : 'überreizt') : e.gewonnen ? 'gewonnen' : 'verloren',
       veraenderung: nachher
         .map((p, j) => ({ name: p.name, delta: p.wert - vorher[j].wert }))
         .filter((d) => d.delta !== 0),
@@ -331,7 +351,11 @@ export function laden(text) {
   try {
     const d = JSON.parse(text);
     if (!d || d.version !== 1 || !Array.isArray(d.spiele)) return null;
-    const s = neuesSpiel({ namen: d.namen, spielerzahl: d.spielerzahl, ziel: d.ziel, wertung: d.wertung });
+    const s = neuesSpiel({
+      namen: d.namen, spielerzahl: d.spielerzahl, ziel: d.ziel, wertung: d.wertung, aussetzerPunkte: d.aussetzerPunkte,
+      // Stände ohne das Feld stammen aus der Zeit vor der Option: dort galt „verloren“.
+      ueberreizen: d.ueberreizen ?? 'verloren',
+    });
     return { ...s, spiele: d.spiele.map((x) => eintragPruefen(x, s.spielerzahl)) };
   } catch {
     return null;

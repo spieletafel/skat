@@ -9,7 +9,7 @@ Live-Version: <https://spieletafel.github.io/skat/> (siehe [Veröffentlichung](d
 - **3 oder 4 Spieler** in Sitzreihenfolge, optional mit Namen (max. 20 Zeichen). Jeder Sitz hat eine feste Farbe
 - **Spiel eintragen:** Alleinspieler, Farbe, Grand oder Null, Mit oder Ohne mit Spitzen, Handspiel, Ouvert, Gewinnstufe, Ergebnis und optional der Reizwert
 - **Rechnung vorab:** Die Vorschau zeigt Rechenweg, Spielwert und Punkte, bevor man eintragt
-- **Überreizen** wird erkannt, wenn der Spielwert unter dem Reizwert liegt
+- **Überreizen** wird erkannt, wenn der Spielwert unter dem Reizwert liegt. Bei Skat-Spielen wählt man vor Spielbeginn zwischen ISkO (Standard) und „Immer verloren“.
 - **Zwei Wertungen:** Spielpunkte (Standard) oder Turnierwertung nach ISkO 6.3
 - **Ziel:** ohne Ziel, 10 oder 20 Runden. Eine Runde hat so viele Spiele, wie Spieler am Tisch sind
 - **Rechenschritte:** Jedes Spiel steht mit Rechenweg, Veränderung und Zwischenstand. Neueste zuerst. Auf großen Bildschirmen neben dem Stand
