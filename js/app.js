@@ -164,7 +164,7 @@ function renderSetup() {
   }));
   $('#ziel-options').innerHTML = optionen('ziel', zielOptionen);
   $('#ziel-hint').textContent = setup.ziel === null
-    ? 'Sie entscheiden, wann das Spiel endet. Über „Spiel beenden“ wird der Endstand angezeigt.'
+    ? 'Du entscheidest, wann das Spiel endet. Über „Spiel beenden“ wird der Endstand angezeigt.'
     : `Eine Runde ist ein Spiel pro Spieler. Nach ${setup.ziel} Runden ist das Spiel beendet.`;
 
   $('#wertung-options').innerHTML = optionen('wertung', [
