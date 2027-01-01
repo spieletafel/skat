@@ -212,8 +212,24 @@ test('Vierertisch Turnier: ohne Aussetzer wird kein Spiel eingetragen oder geän
   assert.throws(() => eintragen(s, e({ alleinspieler: 0, aussetzer: 0 })), /ausgesetzten Spieler/);
   const mit = eintragen(s, e({ alleinspieler: 0, aussetzer: 2 }));
   assert.throws(() => aendern(mit, 0, e({ alleinspieler: 0 })), /ausgesetzten Spieler/);
-  assert.equal(vorschau(e({ alleinspieler: 0 }), 4, 'turnier').ok, false);
-  assert.equal(vorschau(e({ alleinspieler: 0, aussetzer: 1 }), 4, 'turnier').ok, true);
+  assert.equal(vorschau(e({ alleinspieler: 0 }), s).ok, false);
+  assert.equal(vorschau(e({ alleinspieler: 0, aussetzer: 1 }), s).ok, true);
+});
+
+test('Option „Aussetzer erhält Punkte“: alle Gegenspieler erhalten 30, keine Angabe nötig', () => {
+  const s = vier({ aussetzerPunkte: true });
+  assert.doesNotThrow(() => eintragen(s, e({ alleinspieler: 0, spiel: 'Karo', gewonnen: false })));
+  const state = { ...s, spiele: [eintragPruefen(e({ alleinspieler: 0, spiel: 'Karo', gewonnen: false }), 4)] };
+  const werte = stand(state).map((p) => p.turnier);
+  assert.deepEqual(werte, [-36 - 50, 30, 30, 30]);
+});
+
+test('Option „Aussetzer erhält Punkte“ wird gespeichert und geladen, ältere Stände haben sie aus', () => {
+  const s = vier({ aussetzerPunkte: true });
+  assert.equal(laden(speichern(s)).aussetzerPunkte, true);
+  assert.equal(neuesSpiel({ namen: ['A', 'B', 'C', 'D'], spielerzahl: 4 }).aussetzerPunkte, false);
+  const alt = JSON.stringify({ version: 1, namen: ['A', 'B', 'C', 'D'], spielerzahl: 4, ziel: null, wertung: 'turnier', spiele: [] });
+  assert.equal(laden(alt).aussetzerPunkte, false);
 });
 
 test('Spielpunkte und Dreiertisch verlangen keinen Aussetzer', () => {
