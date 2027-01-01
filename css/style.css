@@ -963,6 +963,68 @@ button:disabled {
 
 /* ---------- Größere Bildschirme ---------- */
 
+/* Handy: Kopf und Stand kompakt, damit der Kopf beim Scrollen nicht den halben Bildschirm bedeckt. */
+@media (max-width: 639px) {
+  .game-head {
+    gap: 8px;
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+
+  .game-top {
+    align-items: center;
+  }
+
+  .round-title {
+    font-size: 1.35rem;
+  }
+
+  .eyebrow {
+    font-size: 0.7rem;
+  }
+
+  .top-actions .chip {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 0.85rem;
+  }
+
+  .seat-list {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .seat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px 7px 12px;
+    border-left-width: 5px;
+    box-shadow: none;
+  }
+
+  .seat-place {
+    font-size: 0.8rem;
+  }
+
+  .seat-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.95rem;
+  }
+
+  .seat-value {
+    font-size: 1.15rem;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  .seat-meta,
+  .standings-note {
+    display: none;
+  }
+}
+
 @media (min-width: 640px) {
   .setup-grid {
     grid-template-columns: 1fr 1fr;
