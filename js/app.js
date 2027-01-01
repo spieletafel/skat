@@ -308,7 +308,7 @@ function renderEingabe() {
     html += `
       <fieldset class="field">
         <legend>Gewinnstufe</legend>
-        <p class="hint small muted">Bei Gewinn die erreichte, bei Verlust die angesagte Stufe. Die Zahl sind die Fälle.</p>
+        <p class="hint small muted">Bei Gewinn die erreichte, bei Verlust die angesagte Stufe. Die Zahl gibt die Anzahl der Fälle an.</p>
         <div class="segments stufen">${liste.map((s) => `
           <label class="seg">
             <input type="radio" name="stufe" value="${s.stufe}" data-key="stufe-${s.stufe}"${d.stufe === s.stufe ? ' checked' : ''}>
