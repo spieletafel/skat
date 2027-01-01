@@ -146,14 +146,16 @@ test('Vorschau meldet fehlende Angaben und berechnet vollständige Eingaben', ()
 test('Turnierwertung Vierertisch nach ISkO 6.3.1: 437 + 9 × 50 + 6 × 30 = 1067', () => {
   // Spieler A: 12 gewonnene und 3 verlorene Null-Spiele mit Spielpunkten 437.
   // Die anderen drei verlieren zusammen 6 Spiele.
-  const null_ = (alleinspieler, gewonnen, over = {}) => ({ alleinspieler, spiel: 'Null', gewonnen, ...over });
+  // Aussetzer: A ist nie ausgesetzt, damit A bei jeder verlorenen Partie der anderen zur Gegenpartei gehört.
+  const null_ = (alleinspieler, gewonnen, over = {}) => ({ alleinspieler, aussetzer: 3, spiel: 'Null', gewonnen, ...over });
   const spiele = [
     ...Array.from({ length: 7 }, () => null_(0, true, { hand: true, offen: true })), // 7 × 59
     null_(0, true, { offen: true }), // 46
     ...Array.from({ length: 2 }, () => null_(0, true, { hand: true })), // 2 × 35
     ...Array.from({ length: 2 }, () => null_(0, true)), // 2 × 23
     ...Array.from({ length: 3 }, () => null_(0, false)), // 3 × −46
-    null_(1, false), null_(1, false), null_(2, false), null_(2, false), null_(3, false), null_(3, false),
+    null_(1, false), null_(1, false), null_(2, false), null_(2, false),
+    null_(3, false, { aussetzer: 1 }), null_(3, false, { aussetzer: 1 }),
   ];
   const state = { ...neuesSpiel({ namen: ['A', 'B', 'C', 'D'], spielerzahl: 4, wertung: 'turnier' }), spiele: spiele.map((x) => eintragPruefen(x, 4)) };
   const s = stand(state);
@@ -179,6 +181,44 @@ test('Spielpunkte-Modus: Gegenspieler erhalten nichts', () => {
   const state = { ...spiel3(), spiele: [eintragPruefen(e({ alleinspieler: 1, spiel: 'Herz', spitzen: 2, stufe: 1 }), 3)] };
   const s = stand(state);
   assert.deepEqual(s.map((p) => p.wert), [0, 30, 0]);
+});
+
+const vier = (over = {}) => neuesSpiel({ namen: ['A', 'B', 'C', 'D'], spielerzahl: 4, wertung: 'turnier', ...over });
+
+test('Vierertisch: der Aussetzer erhält bei verlorenem Spiel des Alleinspielers keine Gutschrift', () => {
+  const state = { ...vier(), spiele: [eintragPruefen(e({ alleinspieler: 0, spiel: 'Karo', spitzen: 1, stufe: 1, gewonnen: false, aussetzer: 3 }), 4)] };
+  const s = stand(state);
+  assert.equal(s[0].turnier, -36 - 50);
+  assert.equal(s[1].turnier, 30);
+  assert.equal(s[2].turnier, 30);
+  assert.equal(s[3].turnier, 0);
+});
+
+test('Vierertisch: auch bei gewonnenem Spiel des Alleinspielers gibt es keine Gutschrift', () => {
+  const state = { ...vier(), spiele: [eintragPruefen(e({ alleinspieler: 0, spiel: 'Karo', spitzen: 1, stufe: 1, gewonnen: true, aussetzer: 2 }), 4)] };
+  const s = stand(state);
+  assert.deepEqual(s.map((p) => p.turnier), [18 + 50, 0, 0, 0]);
+});
+
+test('Vierertisch: ohne Angabe des Aussetzers gibt es keine Gutschrift (ältere Einträge)', () => {
+  const state = { ...vier(), spiele: [eintragPruefen(e({ alleinspieler: 0, spiel: 'Karo', gewonnen: false }), 4)] };
+  assert.equal(state.spiele[0].aussetzer, null);
+  assert.deepEqual(stand(state).map((p) => p.turnier), [-36 - 50, 0, 0, 0]);
+});
+
+test('Vierertisch Turnier: ohne Aussetzer wird kein Spiel eingetragen oder geändert', () => {
+  const s = vier();
+  assert.throws(() => eintragen(s, e({ alleinspieler: 0 })), /ausgesetzten Spieler/);
+  assert.throws(() => eintragen(s, e({ alleinspieler: 0, aussetzer: 0 })), /ausgesetzten Spieler/);
+  const mit = eintragen(s, e({ alleinspieler: 0, aussetzer: 2 }));
+  assert.throws(() => aendern(mit, 0, e({ alleinspieler: 0 })), /ausgesetzten Spieler/);
+  assert.equal(vorschau(e({ alleinspieler: 0 }), 4, 'turnier').ok, false);
+  assert.equal(vorschau(e({ alleinspieler: 0, aussetzer: 1 }), 4, 'turnier').ok, true);
+});
+
+test('Spielpunkte und Dreiertisch verlangen keinen Aussetzer', () => {
+  assert.doesNotThrow(() => eintragen(vier({ wertung: 'spielpunkte' }), e({ alleinspieler: 0 })));
+  assert.doesNotThrow(() => eintragen(spiel3({ wertung: 'turnier' }), e({ alleinspieler: 0 })));
 });
 
 test('Rangliste: gleicher Stand teilt den Platz, sonst zählt der Stand', () => {

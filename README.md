@@ -24,7 +24,7 @@ Live-Version: <https://spieletafel.github.io/skat/> (siehe [Veröffentlichung](d
 | --- | --- |
 | Gewonnenes Spiel | Spielwert = Grundwert × (Spitzen + Gewinnstufe) |
 | Verlorenes Spiel | −2 × Spielwert (Alleinspieler) |
-| Gegenspieler | nichts (Spielpunkte) oder je verlorenem Spiel der anderen +40 bzw. +30 (Turnierwertung) |
+| Gegenspieler | nichts (Spielpunkte) oder je verlorenem Spiel des Alleinspielers, bei dem sie zur Gegenpartei gehörten, +40 bzw. +30 (Turnierwertung). Am Vierertisch erhält der Ausgesetzte nichts. |
 | Turnierwertung | Spielpunkte, dazu ±50 je eigenem gewonnenen oder verlorenen Spiel |
 
 Grundwerte: Karo 9, Herz 10, Pik 11, Kreuz 12, Grand 24. Null hat feste Werte: 23, Hand 35, ouvert 46, ouvert Hand 59. Die vollständige Umsetzung, Beispiele und offene Punkte stehen in [docs/regeln.md](docs/regeln.md).
@@ -83,7 +83,7 @@ Auf GitHub laufen die Tests bei jedem Push (`.github/workflows/test.yml`).
 ## Bekannte Grenzen
 
 - Schneider und Schwarz werden nicht aus den Augen berechnet. Die Gewinnstufe wählt der Nutzer.
-- Kontra, Re, Bock, Ramsch und Ansagefehler sind nicht enthalten. Der aussetzende Kartengeber am Vierertisch wird nicht erfasst.
+- Kontra, Re, Bock, Ramsch und Ansagefehler sind nicht enthalten. Am Vierertisch im Turniermodus wird bei jedem Spiel der Ausgesetzte angegeben.
 - Die Fassung der ISkO ist November 2018. Offene Punkte stehen in [docs/regeln.md](docs/regeln.md).
 
 ## Marke und Hinweis

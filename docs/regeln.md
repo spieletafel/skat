@@ -98,11 +98,13 @@ Der Alleinspieler erhält beim Gewinn den Spielwert und verliert beim Verlust de
 ```
 Wertung = Spielpunkte
         + 50 × (eigene gewonnene − eigene verlorene Spiele)
-        + 40 × (verlorene Spiele der anderen)   Dreiertisch
-        + 30 × (verlorene Spiele der anderen)   Vierertisch
+        + 40 × (verlorene Spiele, bei denen der Spieler zur Gegenpartei gehörte)   Dreiertisch
+        + 30 × (verlorene Spiele, bei denen der Spieler zur Gegenpartei gehörte)   Vierertisch
 ```
 
-Beispiel aus der ISkO (Vierertisch): Spieler A hat 437 Spielpunkte, 12 Spiele gewonnen und 3 verloren. B, C und D haben zusammen 6 Spiele verloren. Also `437 + 9 × 50 + 6 × 30 = 1067`. Dieses Beispiel ist im Test `test/game.test.js` hinterlegt.
+Die ISkO sagt in 6.3.1: „Jeder der Gegenpartei erhält bei einem verlorenen Spiel des Alleinspielers eine Gutschrift.“ Am Vierertisch erhält also der aussetzende Spieler nichts. Die App fragt deshalb bei jedem Spiel am Vierertisch im Turniermodus, wer ausgesetzt hat. Die Angabe ist Pflicht. Ältere Einträge ohne Angabe bekommen keine Gutschrift.
+
+Beispiel aus der ISkO (Vierertisch): Spieler A hat 437 Spielpunkte, 12 Spiele gewonnen und 3 verloren. B, C und D haben zusammen 6 Spiele verloren, und A war bei allen sechs Gegenpartei. Also `437 + 9 × 50 + 6 × 30 = 1067`. Dieses Beispiel ist im Test `test/game.test.js` hinterlegt. Im Test ist A nie ausgesetzt.
 
 ### Rangliste
 
@@ -121,7 +123,7 @@ Die folgenden Punkte sind nicht sicher geklärt oder liegen außerhalb des Umfan
 3. **Null-Überreizung.** ISkO 3.6.2 regelt das Ansagen eines nicht mehr durchführbaren Nullspiels. Die App erfasst bei Null keinen Reizwert.
 4. **Gewinnstufe Schwarz bei Handspielen.** Die Tabelle 2.5.1 ordnet „Schwarz“ bei Handspielen der Stufe 4 zu, zusammen mit „Schneider angesagt“. Die App übernimmt das so, wie es in der Tabelle steht.
 5. **Ansagefehler.** Ein Spiel mit falscher Kartenzahl oder eine Ansage nach der Skataufnahme (ISkO 3.5.3, 3.5.4) wird nicht eigens erfasst. Es wird als normales Spiel eingetragen.
-6. **Vierertisch.** Der aussetzende Kartengeber wird nicht erfasst. Die Gutschrift von 30 Punkten folgt 6.3.1.
+6. **Vierertisch.** Der aussetzende Kartengeber wird bei jedem Spiel im Turniermodus erfasst. Er bekommt keine Gutschrift, weil 6.3.1 nur der Gegenpartei eine Gutschrift gibt. Die Gutschrift von 30 Punkten folgt 6.3.1.
 7. **Hauskonvention Ziel und Wertung.** Die Ziele „10 Runden“ und „20 Runden“ sowie die Standardwertung „Spielpunkte“ sind Hausregeln, keine Vorgaben der ISkO.
 8. **Nicht enthalten:** Kontra und Re, Bock, Ramsch, Durchmarsch und Eingaben, die eine Gewinnstufe automatisch aus den Augen berechnen.
 

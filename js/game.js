@@ -32,6 +32,12 @@ export const STUFEN_HAND = [
 
 export const istNullSpiel = (e) => e.spiel === 'Null';
 
+// Am Vierertisch mit Turnierwertung muss bei jedem Spiel gesagt werden, wer ausgesetzt hat (ISkO 6.3.1).
+// Nur dann ist klar, wer zur Gegenpartei gehört und eine Gutschrift bekommt.
+export function aussetzerPflicht(spielerzahl, wertung) {
+  return spielerzahl === 4 && wertung === 'turnier';
+}
+
 // Prüft eine Spieleingabe und gibt den bereinigten Eintrag zurück.
 export function eintragPruefen(eingabe, spielerzahl) {
   const e = eingabe ?? {};
@@ -43,11 +49,15 @@ export function eintragPruefen(eingabe, spielerzahl) {
     throw new RangeError('Bitte wählen, ob das Spiel gewonnen oder verloren wurde.');
   }
   const offen = e.offen === true;
+  // Ungültiger oder fehlender Aussetzer ergibt null. Ob das erlaubt ist, prüft eintragen/aendern.
+  const aussetzer = Number.isInteger(e.aussetzer) && e.aussetzer >= 0 && e.aussetzer < spielerzahl
+    && e.aussetzer !== e.alleinspieler ? e.aussetzer : null;
 
   if (e.spiel === 'Null') {
     // Null ouvert gibt es auch mit Skataufnahme (46), daher erzwingt „offen“ hier kein Handspiel.
     return {
       alleinspieler: e.alleinspieler,
+      aussetzer,
       spiel: 'Null',
       mit: null,
       spitzen: null,
@@ -84,6 +94,7 @@ export function eintragPruefen(eingabe, spielerzahl) {
 
   return {
     alleinspieler: e.alleinspieler,
+    aussetzer,
     spiel: e.spiel,
     mit: e.mit,
     spitzen: e.spitzen,
@@ -164,10 +175,19 @@ export function spielBerechnen(e) {
   };
 }
 
+// Prüft eine Eingabe samt Pflichtfeldern für die gewählte Wertung.
+function eintragGueltig(eingabe, spielerzahl, wertung) {
+  const e = eintragPruefen(eingabe, spielerzahl);
+  if (aussetzerPflicht(spielerzahl, wertung) && e.aussetzer === null) {
+    throw new RangeError('Bitte den ausgesetzten Spieler wählen.');
+  }
+  return e;
+}
+
 // Vorschau für die Eingabe. Gibt bei unvollständiger Eingabe eine Fehlermeldung zurück.
-export function vorschau(eingabe, spielerzahl) {
+export function vorschau(eingabe, spielerzahl, wertung = 'spielpunkte') {
   try {
-    const e = eintragPruefen(eingabe, spielerzahl);
+    const e = eintragGueltig(eingabe, spielerzahl, wertung);
     return { ok: true, eintrag: e, berechnung: spielBerechnen(e) };
   } catch (err) {
     return { ok: false, fehler: err.message };
@@ -196,23 +216,32 @@ export function zielErreicht(state) {
   return state.ziel !== null && state.spiele.length >= state.ziel * state.spielerzahl;
 }
 
-// Stand aller Spieler. Turnierwertung nach ISkO 6.3: Spielpunkte, dazu 50 je eigenem gewonnenen
-// minus verlorenem Spiel, dazu 40 (Dreiertisch) bzw. 30 (Vierertisch) je verlorenem Spiel der anderen.
+// Stand aller Spieler. Turnierwertung nach ISkO 6.3.1: Spielpunkte, dazu 50 je eigenem gewonnenen
+// minus verlorenem Spiel, dazu 40 (Dreiertisch) bzw. 30 (Vierertisch) je verlorenem Spiel des Alleinspielers
+// für jeden Gegenspieler. Der Aussetzer am Vierertisch gehört nicht zur Gegenpartei und bekommt nichts.
 export function stand(state) {
   const n = state.namen.length;
   const spielpunkte = Array(n).fill(0);
   const gewonnen = Array(n).fill(0);
   const verloren = Array(n).fill(0);
+  const gutschriften = Array(n).fill(0);
   for (const e of state.spiele) {
     const b = spielBerechnen(e);
     spielpunkte[e.alleinspieler] += b.punkte;
-    if (b.gewonnen) gewonnen[e.alleinspieler] += 1;
-    else verloren[e.alleinspieler] += 1;
+    if (b.gewonnen) {
+      gewonnen[e.alleinspieler] += 1;
+    } else {
+      verloren[e.alleinspieler] += 1;
+      // Am Vierertisch ohne bekannten Aussetzer (ältere Einträge) gibt es keine Gutschrift.
+      if (n === 4 && e.aussetzer === null) continue;
+      for (let j = 0; j < n; j += 1) {
+        if (j !== e.alleinspieler && j !== e.aussetzer) gutschriften[j] += 1;
+      }
+    }
   }
-  const verlorenGesamt = verloren.reduce((s, v) => s + v, 0);
-  const gutschrift = state.spielerzahl === 4 ? 30 : 40;
+  const gutschrift = n === 4 ? 30 : 40;
   const turnier = spielpunkte.map((p, i) =>
-    p + 50 * (gewonnen[i] - verloren[i]) + gutschrift * (verlorenGesamt - verloren[i]));
+    p + 50 * (gewonnen[i] - verloren[i]) + gutschrift * gutschriften[i]);
   const wert = state.wertung === 'turnier' ? turnier : spielpunkte;
 
   const besser = (a, b) => {
@@ -241,7 +270,7 @@ export function eintragen(state, eingabe) {
   if (zielErreicht(state)) {
     throw new RangeError('Das Ziel ist erreicht. Bitte das Spiel beenden oder ein neues Spiel starten.');
   }
-  const e = eintragPruefen(eingabe, state.spielerzahl);
+  const e = eintragGueltig(eingabe, state.spielerzahl, state.wertung);
   return { ...state, spiele: [...state.spiele, e] };
 }
 
@@ -253,7 +282,7 @@ function pruefeIndex(state, index) {
 
 export function aendern(state, index, eingabe) {
   pruefeIndex(state, index);
-  const e = eintragPruefen(eingabe, state.spielerzahl);
+  const e = eintragGueltig(eingabe, state.spielerzahl, state.wertung);
   const spiele = state.spiele.slice();
   spiele[index] = e;
   return { ...state, spiele };
