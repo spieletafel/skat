@@ -312,7 +312,7 @@ function renderEingabe() {
         <div class="segments stufen">${liste.map((s) => `
           <label class="seg">
             <input type="radio" name="stufe" value="${s.stufe}" data-key="stufe-${s.stufe}"${d.stufe === s.stufe ? ' checked' : ''}>
-            <span>${esc(s.label)} <small>${s.stufe} Fälle</small></span>
+            <span>${esc(s.label)} <small>${s.stufe} ${s.stufe === 1 ? 'Fall' : 'Fälle'}</small></span>
           </label>`).join('')}</div>
       </fieldset>`;
   }
