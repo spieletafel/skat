@@ -76,16 +76,19 @@ Ouvert ist bei Null unabhängig von „Hand“ (Null ouvert gibt es auch mit Ska
 
 ## Überreizen (ISkO 3.6)
 
-Liegt der Spielwert unter dem Reizwert, ist das Spiel überreizt. Der Grundwert wird dann so oft genommen, bis er mindestens den Reizwert erreicht. Das Spiel gilt als verloren und wird doppelt abgeschrieben:
+Liegt der Spielwert unter dem Reizwert, ist das Spiel überreizt. Der Grundwert wird dann so oft genommen, bis er mindestens den Reizwert erreicht (ISkO 3.6.1). Bei Handspielen gilt das Spiel als verloren und wird doppelt abgeschrieben (ISkO 3.6.3). Bei Skat-Spielen hängt es von der Option „Überreizen“ vor Spielbeginn ab:
 
 ```
 k = aufgerundet(Reizwert / Grundwert)
 Spielwert = Grundwert × k    (Verlust: 2 × Spielwert)
 ```
 
-Beispiel: Karo mit 1, Spiel einfach ergibt 18. Der Reizwert ist 60. Dann ist `k = ⌈60 / 9⌉ = 7`, der Spielwert 63 und der Verlust −126.
+Beispiel: Karo mit 1, Spiel einfach ergibt 18. Der Reizwert ist 60. Dann ist `k = ⌈60 / 9⌉ = 7` und der Spielwert 63. Gewonnen zählt das Spiel mit +63. Verloren wird es mit −126 abgeschrieben.
 
-Die App wertet ein Spiel als überreizt, sobald der Spielwert unter dem eingetragenen Reizwert liegt. Das gilt auch, wenn das Spiel gewonnen wurde (vgl. ISkO 3.6.3). Die Vorschau zeigt das an.
+Die App wertet ein Spiel als überreizt, sobald der Spielwert unter dem eingetragenen Reizwert liegt. Die Vorschau zeigt das an. Die Option „Überreizen“ gilt vor Spielbeginn:
+
+- **ISkO (Standard):** Handspiele sind überreizt immer verloren. Skat-Spiele zählen mit dem vervielfachten Grundwert, also gewonnen oder verloren wie ein normales Spiel.
+- **Immer verloren (Hausregel):** Jedes überreizte Spiel zählt als verloren, auch Skat-Spiele. Das war die frühere Regel der App.
 
 ## Wertung
 
@@ -121,7 +124,7 @@ Jedes Spiel hat einen Eintrag mit Rechenweg, Veränderung und Zwischenstand. Der
 Die folgenden Punkte sind nicht sicher geklärt oder liegen außerhalb des Umfangs. Sie sind bewusst nicht stillschweigend geraten. Erledigte Punkte stehen unten und sind mit der Fundstelle belegt.
 
 1. **Fassung der ISkO.** Die App folgt der Fassung November 2018. Ob es spätere Änderungen gibt, ist nicht geprüft.
-2. **Überreizen bei Spielen mit Skataufnahme.** ISkO 3.6.3 erklärt ein überreiztes Handspiel für verloren, auch wenn der Alleinspieler mehr als 60 Augen hat. ISkO 3.6.1 sagt für Spiele mit Skataufnahme nur, dass der Grundwert vervielfacht wird, bis er den Reizwert erreicht. Die App zählt jedes überreizte Spiel mit Reizwert als verloren und rechnet den vervielfachten Grundwert doppelt ab (2.5.11). Ob das auch für Spiele mit Skataufnahme gilt, ist eine Entscheidung, die noch offen ist.
+2. **Überreizen bei Spielen mit Skataufnahme.** ISkO 3.6.3 erklärt ein überreiztes Handspiel für verloren, auch wenn der Alleinspieler mehr als 60 Augen hat. ISkO 3.6.1 sagt für Spiele mit Skataufnahme nur, dass der Grundwert vervielfacht wird, bis er den Reizwert erreicht. Der Text entscheidet nicht, ob ein solches Spiel dann verloren ist. Die App bietet beide Lesarten als Option vor Spielbeginn. Standard ist die ISkO-Lesart. Welche Lesart am Tisch gilt, entscheidet der Tisch.
 3. **Null-Überreizung.** ISkO 3.6.2 regelt das Ansagen eines nicht mehr durchführbaren Nullspiels. Der Verlust wird dann als Farb- oder Grandspiel berechnet, unter Berücksichtigung der letzten Reizhöhe und der Spitzen. Die App erfasst bei Null keinen Reizwert. Der Verlust lässt sich als verlorenes Farb- oder Grandspiel von Hand eintragen. Der Spielwert wird dann nicht aus der Reizhöhe berechnet.
 4. **Ansagefehler.** Ein Spiel mit falscher Kartenzahl oder eine Ansage nach der Skataufnahme (ISkO 3.5.3, 3.5.4) wird nicht eigens erfasst. Es wird als normales Spiel eingetragen.
 5. **Hauskonvention Ziel und Wertung.** Die Ziele „10 Runden“ und „20 Runden“, die Standardwertung „Spielpunkte“ und die Hausregel zum Ausgesetzten sind Hausregeln, keine Vorgaben der ISkO.

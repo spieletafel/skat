@@ -1,6 +1,6 @@
 // Oberfläche: zeichnet den Bildschirm bei jeder Änderung aus dem Zustand neu und speichert.
 // Der DOM hält keinen eigenen Spielstand. Nur der Eingabe-Entwurf liegt als Variable vor.
-import * as G from './game.js?v=4';
+import * as G from './game.js?v=5';
 
 const KEY = 'skat-zaehler:v1';
 const MAX_SPITZEN = (spiel) => (spiel === 'Grand' ? G.SPITZEN_MAX.Grand : G.SPITZEN_MAX.Farbe);
@@ -8,7 +8,7 @@ const MAX_SPITZEN = (spiel) => (spiel === 'Grand' ? G.SPITZEN_MAX.Grand : G.SPIT
 // ---------- Zustand der Oberfläche ----------
 let state = null; // laufendes Spiel oder null
 let screen = 'setup'; // 'setup' | 'game' | 'ende'
-let setup = { spielerzahl: 3, ziel: null, wertung: 'spielpunkte', aussetzerPunkte: false, namen: [] };
+let setup = { spielerzahl: 3, ziel: null, wertung: 'spielpunkte', aussetzerPunkte: false, ueberreizen: 'isko', namen: [] };
 let draft = newDraft(); // Eingabe der nächsten Aktion
 let editIndex = null; // Index des Spiels, das gerade korrigiert wird
 let verlaufOffen = false;
@@ -174,6 +174,14 @@ function renderSetup() {
   $('#wertung-hint').textContent = setup.wertung === 'spielpunkte'
     ? 'Der Alleinspieler erhält den Spielwert oder verliert den doppelten Spielwert. Die Gegenspieler erhalten nichts.'
     : `Wie ISkO 6.3: Zusätzlich 50 Wertungspunkte je gewonnenem bzw. verlorenem Spiel. Gegenspieler erhalten je verlorenem Spiel ${n === 4 ? 30 : 40} Punkte.`;
+
+  $('#ueberreizen-options').innerHTML = optionen('ueberreizen', [
+    { wert: 'isko', label: 'ISkO (Standard)', checked: setup.ueberreizen === 'isko', key: 'ueberreizen-isko' },
+    { wert: 'verloren', label: 'Immer verloren', checked: setup.ueberreizen === 'verloren', key: 'ueberreizen-verloren' },
+  ]);
+  $('#ueberreizen-hint').textContent = setup.ueberreizen === 'isko'
+    ? 'Skat-Spiel mit Reizwert: Der Grundwert wird vervielfacht, bis er den Reizwert erreicht. Gewonnen zählt es dann mit dem vervielfachten Wert. Handspiele sind überreizt immer verloren (ISkO 3.6.1, 3.6.3).'
+    : 'Hausregel: Jedes überreizte Spiel zählt als verloren, auch Skat-Spiele.';
 
   const aussetzerZeigen = n === 4 && setup.wertung === 'turnier';
   $('#aussetzer-field').hidden = !aussetzerZeigen;
@@ -350,7 +358,9 @@ function vorschauHtml(v, n) {
   const b = v.berechnung;
   const name = state.namen[v.eintrag.alleinspieler];
   const ergebnis = b.ueberreizt
-    ? `Überreizt: Reizwert ${num(v.eintrag.reizwert)} nicht erreicht. Das Spiel zählt als verloren.`
+    ? (b.gewonnen
+      ? `Überreizt: Reizwert ${num(v.eintrag.reizwert)} nicht erreicht. Der Grundwert wird vervielfacht, das Spiel zählt als gewonnen.`
+      : `Überreizt: Reizwert ${num(v.eintrag.reizwert)} nicht erreicht. Das Spiel zählt als verloren.`)
     : b.gewonnen ? 'Gewonnen' : 'Verloren';
   const gutschrift = !b.gewonnen && state.wertung === 'turnier'
     ? ` ${state.aussetzerPunkte ? 'Alle anderen' : 'Gegenspieler'} je ${n === 4 ? 30 : 40} Punkte.`
@@ -533,12 +543,13 @@ function bindEvents() {
     if (t.name === 'ziel') setup.ziel = t.value === '' ? null : Number(t.value);
     if (t.name === 'wertung') setup.wertung = t.value;
     if (t.name === 'aussetzer') setup.aussetzerPunkte = t.value === 'ja';
-    if (['spielerzahl', 'ziel', 'wertung', 'aussetzer'].includes(t.name)) update();
+    if (t.name === 'ueberreizen') setup.ueberreizen = t.value;
+    if (['spielerzahl', 'ziel', 'wertung', 'aussetzer', 'ueberreizen'].includes(t.name)) update();
   });
   $('#btn-start').addEventListener('click', (ev) => {
     ev.preventDefault();
     const namen = Array.from({ length: setup.spielerzahl }, (_, i) => setup.namen[i] ?? '');
-    neuesSpielStarten({ namen, spielerzahl: setup.spielerzahl, ziel: setup.ziel, wertung: setup.wertung, aussetzerPunkte: setup.aussetzerPunkte });
+    neuesSpielStarten({ namen, spielerzahl: setup.spielerzahl, ziel: setup.ziel, wertung: setup.wertung, aussetzerPunkte: setup.aussetzerPunkte, ueberreizen: setup.ueberreizen });
   });
   $('#btn-resume').addEventListener('click', () => go(state && G.zielErreicht(state) ? 'ende' : 'game'));
   $('#btn-discard').addEventListener('click', async () => {
@@ -633,7 +644,7 @@ function bindEvents() {
   });
   $('#btn-new').addEventListener('click', () => {
     if (state) {
-      setup = { spielerzahl: state.spielerzahl, ziel: state.ziel, wertung: state.wertung, aussetzerPunkte: state.aussetzerPunkte, namen: [...state.namen] };
+      setup = { spielerzahl: state.spielerzahl, ziel: state.ziel, wertung: state.wertung, aussetzerPunkte: state.aussetzerPunkte, ueberreizen: state.ueberreizen, namen: [...state.namen] };
     }
     go('setup');
   });
@@ -641,11 +652,11 @@ function bindEvents() {
   // Endstand
   $('#btn-rueckspiel').addEventListener('click', () => {
     if (!state) return;
-    neuesSpielStarten({ namen: state.namen, spielerzahl: state.spielerzahl, ziel: state.ziel, wertung: state.wertung, aussetzerPunkte: state.aussetzerPunkte });
+    neuesSpielStarten({ namen: state.namen, spielerzahl: state.spielerzahl, ziel: state.ziel, wertung: state.wertung, aussetzerPunkte: state.aussetzerPunkte, ueberreizen: state.ueberreizen });
   });
   $('#btn-neu').addEventListener('click', () => {
     if (state) {
-      setup = { spielerzahl: state.spielerzahl, ziel: state.ziel, wertung: state.wertung, aussetzerPunkte: state.aussetzerPunkte, namen: [...state.namen] };
+      setup = { spielerzahl: state.spielerzahl, ziel: state.ziel, wertung: state.wertung, aussetzerPunkte: state.aussetzerPunkte, ueberreizen: state.ueberreizen, namen: [...state.namen] };
     }
     go('setup');
   });
@@ -661,7 +672,7 @@ function bindEvents() {
 function init() {
   state = loadGame();
   if (state) {
-    setup = { spielerzahl: state.spielerzahl, ziel: state.ziel, wertung: state.wertung, aussetzerPunkte: state.aussetzerPunkte, namen: [...state.namen] };
+    setup = { spielerzahl: state.spielerzahl, ziel: state.ziel, wertung: state.wertung, aussetzerPunkte: state.aussetzerPunkte, ueberreizen: state.ueberreizen, namen: [...state.namen] };
     screen = G.zielErreicht(state) ? 'ende' : 'game';
   } else {
     screen = 'setup';

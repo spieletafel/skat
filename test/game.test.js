@@ -117,9 +117,9 @@ test('Reizwert liegt zwischen 18 und 264 (ISkO 3.3.1)', () => {
 
 // ---------- Überreizen (ISkO 3.6) ----------
 
-test('Reizwert nicht erreicht: überreizt, Grundwert wird vervielfacht, das Spiel gilt als verloren', () => {
+test('Überreizen, Regel „verloren“: Grundwert wird vervielfacht, das Spiel gilt als verloren', () => {
   // Karo mit 1, Spiel einfach = 9 × 2 = 18 unter Reizwert 60. k = ceil(60/9) = 7, Wert 63, doppelt abgeschrieben.
-  const b = spielBerechnen(e({ spiel: 'Karo', spitzen: 1, stufe: 1, gewonnen: true, reizwert: 60 }));
+  const b = spielBerechnen(e({ spiel: 'Karo', spitzen: 1, stufe: 1, gewonnen: true, reizwert: 60 }), 'verloren');
   assert.equal(b.ueberreizt, true);
   assert.equal(b.gewonnen, false);
   assert.equal(b.spielwert, 63);
@@ -319,4 +319,43 @@ test('Beschädigte oder fremde Daten werden verworfen', () => {
   assert.equal(laden('null'), null);
   assert.equal(laden(JSON.stringify({ version: 2, spiele: [] })), null);
   assert.equal(laden(JSON.stringify({ version: 1, spielerzahl: 3, namen: ['a', 'b', 'c'], ziel: null, wertung: 'spielpunkte', spiele: [{ alleinspieler: 9 }] })), null);
+});
+
+// ---------- Überreizen als Option (Standard: ISkO) ----------
+
+test('Überreizen, Regel „isko“: gewonnenes Skat-Spiel zählt mit dem vervielfachten Grundwert', () => {
+  const b = spielBerechnen(e({ spiel: 'Karo', spitzen: 1, stufe: 1, gewonnen: true, reizwert: 60 }), 'isko');
+  assert.equal(b.ueberreizt, true);
+  assert.equal(b.gewonnen, true);
+  assert.equal(b.spielwert, 9 * 7);
+  assert.equal(b.punkte, 63);
+});
+
+test('Überreizen, Regel „isko“: verlorenes Skat-Spiel wird doppelt abgeschrieben', () => {
+  const b = spielBerechnen(e({ spiel: 'Karo', spitzen: 1, stufe: 1, gewonnen: false, reizwert: 60 }), 'isko');
+  assert.equal(b.gewonnen, false);
+  assert.equal(b.punkte, -126);
+});
+
+test('Überreizen, Regel „isko“: Handspiele sind überreizt immer verloren (ISkO 3.6.3)', () => {
+  const b = spielBerechnen(e({ spiel: 'Karo', spitzen: 1, stufe: 2, hand: true, gewonnen: true, reizwert: 60 }), 'isko');
+  assert.equal(b.ueberreizt, true);
+  assert.equal(b.gewonnen, false);
+  assert.equal(b.punkte, -126);
+});
+
+test('Überreizen: Standard ist „isko“, ungültige Regel wird abgelehnt', () => {
+  assert.equal(neuesSpiel({ namen: ['A', 'B', 'C'] }).ueberreizen, 'isko');
+  assert.throws(() => neuesSpiel({ namen: ['A', 'B', 'C'], ueberreizen: 'frei' }), /Überreizen-Regel/);
+});
+
+test('Überreizen: die Regel wirkt auf den Stand, ältere Stände behalten „verloren“', () => {
+  const eintrag = eintragPruefen(e({ alleinspieler: 0, spiel: 'Karo', spitzen: 1, stufe: 1, gewonnen: true, reizwert: 60 }), 3);
+  const isko = { ...spiel3(), spiele: [eintrag] };
+  const verloren = { ...spiel3({ ueberreizen: 'verloren' }), spiele: [eintrag] };
+  assert.equal(stand(isko)[0].spielpunkte, 63);
+  assert.equal(stand(verloren)[0].spielpunkte, -126);
+  const alt = JSON.stringify({ version: 1, namen: ['A', 'B', 'C'], spielerzahl: 3, ziel: null, wertung: 'spielpunkte', spiele: [eintrag] });
+  assert.equal(laden(alt).ueberreizen, 'verloren');
+  assert.equal(laden(speichern(isko)).ueberreizen, 'isko');
 });
