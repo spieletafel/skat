@@ -164,7 +164,7 @@ function renderSetup() {
   }));
   $('#ziel-options').innerHTML = optionen('ziel', zielOptionen);
   $('#ziel-hint').textContent = setup.ziel === null
-    ? 'Sie entscheiden, wann das Spiel endet. Über „Spiel beenden“ wird der Endstand angezeigt.'
+    ? 'Du entscheidest, wann das Spiel endet. Über „Spiel beenden“ wird der Endstand angezeigt.'
     : `Eine Runde ist ein Spiel pro Spieler. Nach ${setup.ziel} Runden ist das Spiel beendet.`;
 
   $('#wertung-options').innerHTML = optionen('wertung', [
@@ -308,11 +308,11 @@ function renderEingabe() {
     html += `
       <fieldset class="field">
         <legend>Gewinnstufe</legend>
-        <p class="hint small muted">Bei Gewinn die erreichte, bei Verlust die angesagte Stufe. Die Zahl sind die Fälle.</p>
+        <p class="hint small muted">Bei Gewinn die erreichte, bei Verlust die angesagte Stufe. Die Zahl gibt die Anzahl der Fälle an.</p>
         <div class="segments stufen">${liste.map((s) => `
           <label class="seg">
             <input type="radio" name="stufe" value="${s.stufe}" data-key="stufe-${s.stufe}"${d.stufe === s.stufe ? ' checked' : ''}>
-            <span>${esc(s.label)} <small>${s.stufe} Fälle</small></span>
+            <span>${esc(s.label)} <small>${s.stufe} ${s.stufe === 1 ? 'Fall' : 'Fälle'}</small></span>
           </label>`).join('')}</div>
       </fieldset>`;
   }
