@@ -641,4 +641,14 @@ function init() {
   window.matchMedia('(min-width: 960px)').addEventListener('change', () => render());
 }
 
+// Service Worker für den Offline-Betrieb. Er braucht einen sicheren Kontext (HTTPS oder localhost).
+// Über http:// im Heimnetz läuft die App ohne Offline-Betrieb weiter.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // Ohne Service Worker funktioniert die App trotzdem, nur ohne Offline-Betrieb.
+    });
+  });
+}
+
 init();
