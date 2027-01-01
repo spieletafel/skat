@@ -1,6 +1,6 @@
 // Oberfläche: zeichnet den Bildschirm bei jeder Änderung aus dem Zustand neu und speichert.
 // Der DOM hält keinen eigenen Spielstand. Nur der Eingabe-Entwurf liegt als Variable vor.
-import * as G from './game.js';
+import * as G from './game.js?v=3';
 
 const KEY = 'skat-zaehler:v1';
 const MAX_SPITZEN = (spiel) => (spiel === 'Grand' ? G.SPITZEN_MAX.Grand : G.SPITZEN_MAX.Farbe);
@@ -25,7 +25,7 @@ const num = (n) => Number(n).toLocaleString('de-DE').replace('-', '−');
 const vorzeichen = (n) => (n > 0 ? `+${num(n)}` : n < 0 ? `−${num(-n)}` : '0');
 
 function newDraft() {
-  return { alleinspieler: null, spiel: null, mit: true, spitzen: 1, hand: false, offen: false, stufe: 1, gewonnen: null, reizwert: null };
+  return { alleinspieler: null, aussetzer: null, spiel: null, mit: true, spitzen: 1, hand: false, offen: false, stufe: 1, gewonnen: null, reizwert: null };
 }
 
 // Stellt sicher, dass die Gewinnstufe zur Spielklasse passt (Handspiel oder mit Skat).
@@ -173,7 +173,7 @@ function renderSetup() {
   ]);
   $('#wertung-hint').textContent = setup.wertung === 'spielpunkte'
     ? 'Der Alleinspieler erhält den Spielwert oder verliert den doppelten Spielwert. Die Gegenspieler erhalten nichts.'
-    : `Wie ISkO 6.3: Zusätzlich 50 Wertungspunkte je gewonnenem bzw. verlorenem Spiel. Gegenspieler erhalten je verlorenem Spiel ${n === 4 ? 30 : 40} Punkte.`;
+    : `Wie ISkO 6.3: Zusätzlich 50 Wertungspunkte je gewonnenem bzw. verlorenem Spiel. Gegenspieler erhalten je verlorenem Spiel ${n === 4 ? 30 : 40} Punkte.${n === 4 ? ' Am Vierertisch wird bei jedem Spiel angegeben, wer ausgesetzt hat. Der Ausgesetzte erhält nichts.' : ''}`;
 }
 
 // ---------- Spielansicht ----------
@@ -206,11 +206,22 @@ function renderEingabe() {
   const farbe = d.spiel !== null && !null_;
   const max = d.spiel ? MAX_SPITZEN(d.spiel) : G.SPITZEN_MAX.Farbe;
   const liste = d.hand || d.offen ? G.STUFEN_HAND : G.STUFEN_MIT_SKAT;
-  const v = G.vorschau(d, n);
+  const v = G.vorschau(d, n, state.wertung);
   const bearbeiten = editIndex !== null;
 
   const spielAuswahl = G.SPIELE.map((s) => ({ wert: s, label: s, checked: d.spiel === s, key: `spiel-${s}` }));
   const alleAuswahl = state.namen.map((name, i) => ({ wert: i, label: name, checked: d.alleinspieler === i, key: `alleinspieler-${i}` }));
+  // Am Vierertisch mit Turnierwertung muss der Aussetzer angegeben werden (ISkO 6.3.1).
+  const aussetzerHtml = G.aussetzerPflicht(n, state.wertung) ? `
+      <fieldset class="field">
+        <legend>Ausgesetzt</legend>
+        <div class="segments seats">${state.namen.map((name, i) => ({ name, i })).filter(({ i }) => i !== d.alleinspieler).map(({ name, i }) => `
+          <label class="seg seg-seat seat-${i}">
+            <input type="radio" name="aussetzer" value="${i}" data-key="aussetzer-${i}"${d.aussetzer === i ? ' checked' : ''}>
+            <span>${esc(name)}</span>
+          </label>`).join('')}</div>
+        <p class="hint small muted">Der Ausgesetzte gehört nicht zur Gegenpartei und erhält keine Gutschrift.</p>
+      </fieldset>` : '';
 
   let html = `
     <form id="eingabe-form" class="entry-form" novalidate>
@@ -227,6 +238,8 @@ function renderEingabe() {
             <span>${esc(a.label)}</span>
           </label>`).join('')}</div>
       </fieldset>
+
+      ${aussetzerHtml}
 
       <fieldset class="field">
         <legend>Spiel</legend>
@@ -437,7 +450,11 @@ function eintragAbsenden(ev) {
 function eingabeGeaendert(t) {
   const d = draft;
   switch (t.name) {
-    case 'alleinspieler': d.alleinspieler = Number(t.value); break;
+    case 'alleinspieler':
+      d.alleinspieler = Number(t.value);
+      if (d.aussetzer === d.alleinspieler) d.aussetzer = null;
+      break;
+    case 'aussetzer': d.aussetzer = Number(t.value); break;
     case 'spiel':
       d.spiel = t.value;
       break;
@@ -532,7 +549,7 @@ function bindEvents() {
     const t = ev.target;
     if (t.type === 'number' && t.closest('#eingabe-form')) {
       zahlenGeaendert(t);
-      $('#vorschau').innerHTML = vorschauHtml(G.vorschau(draft, state.spielerzahl), state.spielerzahl);
+      $('#vorschau').innerHTML = vorschauHtml(G.vorschau(draft, state.spielerzahl, state.wertung), state.spielerzahl);
     }
   });
   $('#game').addEventListener('click', async (ev) => {
