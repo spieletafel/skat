@@ -95,7 +95,8 @@ const laufend = () => state !== null && state.spiele.length > 0 && !G.zielErreic
 function go(to, { fokus = true } = {}) {
   screen = to;
   render();
-  if (fokus) document.querySelector(`#${to} h1`)?.focus();
+  window.scrollTo({ top: 0 });
+  if (fokus) document.querySelector(`#${to} h1`)?.focus({ preventScroll: true });
 }
 
 // Zeichnet den Bildschirm neu. Der fokussierte Bedienknopf bleibt dabei fokussiert.
