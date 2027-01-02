@@ -45,7 +45,7 @@ Die Vorschau der Eingabe nutzt dieselbe Prüfung (`vorschau`). Sie zeigt bei unv
 
 ## Service Worker
 
-`sw.js` liefert zuerst aus dem Netz und fällt auf den Cache zurück. Die Konstante `CACHE` bestimmt den Namen des Caches. Alte Caches werden beim Aktivieren gelöscht. Den Namen erhöht man bei jeder Änderung an den App-Dateien, damit keine alte Version im Cache bleibt.
+`sw.js` liefert zuerst aus dem Netz und fällt auf den Cache zurück. Die Konstante `CACHE` bestimmt den Namen des Caches. Beim Aktivieren werden nur die eigenen alten Caches gelöscht (`PREFIX`), denn alle Apps der Spieletafel teilen sich auf derselben Adresse einen Cache-Speicher. Den Namen erhöht man bei jeder Änderung an den App-Dateien, damit keine alte Version im Cache bleibt.
 
 ## Tests
 

@@ -11,10 +11,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="Skat-Zähler für 3 oder 4 Spieler: Spielwerte, Gewinnstufen und Rangliste nach der Internationalen Skatordnung. Offline nutzbar.">
   <title>Skat-Zähler</title>
+  <link rel="canonical" href="https://spieletafel.github.io/skat/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Spieletafel">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="Skat-Zähler">
+  <meta property="og:description" content="Skat-Zähler für 3 oder 4 Spieler: Spielwerte, Gewinnstufen und Rangliste nach der Internationalen Skatordnung. Offline nutzbar.">
+  <meta property="og:url" content="https://spieletafel.github.io/skat/">
+  <meta property="og:image" content="https://spieletafel.github.io/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <!-- Symbole (Linien-Icons) -->
@@ -104,14 +113,15 @@
         <ul>
           <li><a href="../">Übersicht aller Zähler</a></li>
           <li><a href="../spielblock-allgemein/">Punkte-Zähler</a></li>
-          <li><a href="../triominos/">Triominos</a></li>
           <li><a href="../dart/">Darts</a></li>
-          <li><a href="../wizard/">Wizard</a></li>
+          <li><a href="../doppelkopf/">Doppelkopf</a></li>
           <li><a href="../kniffel/">Kniffel</a></li>
+          <li><a href="../triominos/">Triominos</a></li>
+          <li><a href="../wizard/">Wizard</a></li>
         </ul>
       </nav>
       <p class="more-apps-note">Inoffizielles Hilfsmittel. Spielnamen und Marken gehören den jeweiligen Rechteinhabern.</p>
-      <p class="more-apps-note">Datenschutz: Keine personenbezogenen Daten, Spielstände bleiben im Browser. Der Hosting-Dienst GitHub protokolliert beim Aufruf technische Zugriffsdaten, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>. · <a href="https://github.com/spieletafel/skat/issues">Fehler melden</a></p>
+      <p class="more-apps-note">Datenschutz: kein Konto, kein Tracking. Namen und Spielstände bleiben in deinem Browser. Beim Aufruf verarbeitet GitHub als Hosting-Dienst technische Zugriffsdaten wie die IP-Adresse, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>. · <a href="https://github.com/spieletafel/skat/issues">Fehler melden</a></p>
     </section>
 
     <!-- ===== Spielansicht: Stand, Eingabe, Rechenschritte ===== -->
@@ -160,7 +170,7 @@
           <h2 id="ranking-title">Rangliste</h2>
           <span id="ranking-mode" class="pill"></span>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabelle der Rangliste">
           <table class="ranking">
             <thead>
               <tr>
@@ -199,6 +209,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=5"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>
